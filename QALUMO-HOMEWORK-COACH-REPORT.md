@@ -1,42 +1,56 @@
-# Qalumo Homework Coach — Product Report
+# Qalumo Homework Coach — Product and V2 Report
 
-**Status:** Initial prototype files committed to a separate GitHub branch. Not published, sold, platform-tested, or legally final.
+**Date:** 2027-01-01  
+**Branch:** `qalumo-homework-coach-prototype`  
+**Status:** V2 prototype materials committed to GitHub. Not published, sold, independently platform-tested, merged into main, or legally final.
 
 ## 1. Product concept
-A prompt-based AI-agent skill that helps South African learners and caregivers decode homework instructions, plan work, understand concepts, and check their own understanding. It avoids writing assessed work for submission.
+A prompt-based study-support companion for South African learners, caregivers, and tutors. It helps decode homework instructions, plan work, learn concepts through different examples, practise, and receive specific feedback. It does not complete assessed work for submission.
 
-## 2. Relationship to the Qalumo app
-This is a separate companion product, not a code export or feature claimed to be integrated into the live app. It cannot read the app's IndexedDB, backups, school results, or local files. Keep its versioning, licence, and sales records separate.
+## 2. V2 work completed
+- Replaced the original skill instructions with a structured teach → try → feedback → retry → reflect loop.
+- Added one-question-at-a-time quiz guidance, partial-credit feedback, misconception correction, and manageable pacing.
+- Added safeguards against false claims of saved progress, curriculum approval, or app integration.
+- Added strict image guidance: no random/unverified image links; use relevant verified visuals only when they materially help.
+- Added fictional South African rand practice example and energy-sources interactive quiz example.
+- Added 22 V2 manual quality/safety checks.
+- Assessed the existing app's Study Buddy implementation and recorded a staged integration plan.
 
-## 3. Files created
+## 3. V2 files
 - `products/homework-coach/SKILL.md`
 - `products/homework-coach/README.md`
-- `products/homework-coach/LICENSE.txt` (draft)
-- Two fictional examples
-- Ten manual behaviour checks
-- `LICENSE-DRAFT.md` for the main application (not yet operative)
-- `IP-OWNERSHIP-DRAFT.md`
-- `THIRD-PARTY-NOTICES-STARTER.md`
+- `products/homework-coach/examples/03-energy-quiz.md`
+- `products/homework-coach/examples/04-rand-shopping-maths.md`
+- `products/homework-coach/tests/quality-checks-v2.md`
+- `HOMEWORK-COACH-APP-INTEGRATION.md`
 
-## 4. Known limitations and risks
-- No independent agent-platform execution or compatibility test has been performed.
-- No official curriculum alignment or endorsement is claimed.
-- AI responses can be wrong, biased, inconsistent, or unsuitable; human supervision is required.
-- Platform privacy, retention, age limits, and pricing depend on the selected agent platform.
-- The product may not be suitable for younger children without adult supervision.
-- Draft licences contain placeholders and require legal review.
-- The third-party inventory is a lockfile metadata summary, not a full release SBOM or bundle audit.
+Earlier prototype materials remain in the same branch, including the initial examples, manual checks, draft licence, IP ownership draft, and third-party notices starter.
 
-## 5. Commercial hypothesis — not validated
-Potential first buyers: independent tutors, homework clubs, caregivers, and after-school learning centres. Validate with a short demonstration using fictional homework prompts, then ask whether it solves a recurring problem and whether they would pay. Do not claim demand until willingness to pay is demonstrated.
+## 4. Main-app integration assessment
+The repository already contains a local-first Study Buddy at `src/pages/StudyBuddyPage.tsx` and guidance logic at `src/data/studyBuddyGuide.ts`. Existing functionality includes local assignment analysis, explain/hint/quiz/plan actions, quiz answer state during the page session, optional AI with explicit confirmation, and a callback to save homework locally.
 
-## 6. Next steps
-1. Confirm the legal rights-holder name and whether the owner is an individual or registered entity.
-2. Complete and review the main application's operative root `LICENSE` and third-party notices.
-3. Run the ten behaviour checks on a chosen agent platform using fictional data.
-4. Review privacy, child-safety, and platform terms.
-5. Prepare a short demonstration and obtain approval before any external contact.
-6. Validate pricing with tutors/caregivers before selecting a sales platform.
+The V2 specification can therefore improve an existing app feature rather than introduce a separate application. The recommended next implementation is to improve the local quiz/feedback experience first, then align optional AI prompts and add automated logic tests. No app source code has yet been changed for V2.
 
-## 7. Activity boundaries
-The existing application source, live deployment, and app behaviour were not changed. No marketplace listing, account creation, purchase, or external contact was made.
+## 5. Validation status
+- User demonstrated the original prompt skill in ChatGPT and gave enthusiastic approval. This is encouraging feedback, not formal product validation.
+- V2 files have been committed to GitHub, but the 22 checks have not yet been executed and recorded.
+- No cross-platform agent compatibility test has been performed.
+- No physical Android/Windows app testing has been performed as part of this V2 work.
+- No automated test runner is currently declared in the package scripts; current scripts are dev, build, and preview.
+- No claims of official curriculum alignment or endorsement are made.
+
+## 6. Rights, licensing, and third-party material
+The draft documents name Mr Allen John Blythe as the proposed rights-holder for original Qalumo material. This does not by itself establish ownership of every component or resolve rights in AI-generated content, third-party dependencies, fonts, icons, or assets. Root app licence and third-party notices remain drafts and need review before any commercial distribution. The lockfile licence summary is not a complete SBOM or bundled-asset audit.
+
+## 7. Commercial hypothesis — not validated
+Potential first customers include independent tutors, homework clubs, caregivers, and after-school learning centres. The next sensible validation step is a controlled demonstration with fictional homework and feedback questions. No external contact has been made and no willingness to pay has been established.
+
+## 8. Boundaries observed
+- No changes to the live app deployment.
+- No merge to `main`, pull request merge, or deployment.
+- No new paid API, hosting, subscription, dependency, or account.
+- No marketplace listing, wallet, purchase, contract, or external outreach.
+- No real learner data used.
+
+## 9. Next engineering step
+Implement the first V2 improvement in the existing local Study Buddy: a learner-led, one-question-at-a-time quiz interaction with answer feedback, a retry path, and an honest session summary. Preserve offline/local operation and existing data/backup formats. Add focused automated tests without adding a paid service or unnecessary dependency. Keep the work on this feature branch until reviewed.
