@@ -2,11 +2,11 @@
 
 **Status: DRAFT ONLY — not yet the repository's operative root licence.**
 
-Copyright (c) [YEAR] [CONFIRMED LEGAL RIGHTS-HOLDER NAME]. All rights reserved.
+Copyright (c) 2027 Mr Allen John Blythe. All rights reserved.
 
 The Qalumo application source code, original application materials, design, documentation, and other original content in this repository (the “Qalumo Materials”) are intended to remain proprietary and are not offered under an open-source licence.
 
-Except for rights that cannot lawfully be excluded, no person may copy, modify, publish, distribute, sublicense, sell, make available, or create derivative works from the Qalumo Materials without prior written permission from [CONFIRMED LEGAL RIGHTS-HOLDER NAME].
+Except for rights that cannot lawfully be excluded, no person may copy, modify, publish, distribute, sublicense, sell, make available, or create derivative works from the Qalumo Materials without prior written permission from Mr Allen John Blythe.
 
 This notice does not apply to third-party components. Third-party libraries, assets, fonts, datasets, and other materials remain subject to their own licence terms. Any rights granted by third-party licences remain unaffected. See [THIRD-PARTY-NOTICES.md] and the relevant upstream licence texts.
 
