@@ -54,3 +54,11 @@ Potential first customers include independent tutors, homework clubs, caregivers
 
 ## 9. Next engineering step
 Implement the first V2 improvement in the existing local Study Buddy: a learner-led, one-question-at-a-time quiz interaction with answer feedback, a retry path, and an honest session summary. Preserve offline/local operation and existing data/backup formats. Add focused automated tests without adding a paid service or unnecessary dependency. Keep the work on this feature branch until reviewed.
+
+## 10. First app implementation committed
+
+The existing `src/pages/StudyBuddyPage.tsx` now includes a learner-led quiz flow: one question at a time, answer entry, explicit attempt check, self-review prompts, optional AI feedback with confirmation, retry, next question, and a session summary that does not claim automatic grading or persistence. It works without AI and adds no dependency or remote storage.
+
+Implementation commit: `4580ed38b006f22db72bd75263f71bb4880cbf83`.
+
+**Verification status:** committed to the feature branch; production TypeScript build and browser interaction checks remain outstanding. Do not merge or deploy until these pass.
