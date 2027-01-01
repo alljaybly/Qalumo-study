@@ -1,6 +1,6 @@
 # Qalumo — development and rights record (draft)
 
-**Rights-holder legal name:** [CONFIRM BEFORE USE]  
+**Rights-holder legal name:** Mr Allen John Blythe  
 **Project:** Qalumo Study Companion  
 **Repository:** https://github.com/alljaybly/Qalumo-study  
 **Live application:** https://qalumo-study.pages.dev/
