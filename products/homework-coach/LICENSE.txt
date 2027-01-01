@@ -1,11 +1,11 @@
 PROPRIETARY SKILL LICENCE — DRAFT FOR REVIEW
 
-Copyright (c) [YEAR] [CONFIRMED LEGAL RIGHTS-HOLDER NAME]. All rights reserved.
+Copyright (c) 2027 Mr Allen John Blythe. All rights reserved.
 
 This draft applies only to the Qalumo South African Homework Coach skill files and accompanying examples distributed with it (the “Skill Materials”). It does not replace or override licences for third-party software, data, trademarks, or other materials separately identified.
 
 1. Ownership
-Subject to applicable law and third-party rights, the Skill Materials are provided by [CONFIRMED LEGAL RIGHTS-HOLDER NAME] (“Licensor”). No ownership transfer is made to the recipient.
+Subject to applicable law and third-party rights, the Skill Materials are provided by Mr Allen John Blythe (“Licensor”). No ownership transfer is made to the recipient.
 
 2. Permitted use
 After lawful acquisition, the original purchaser or authorised recipient may use the Skill Materials for personal learning or internal tutoring/education activities and keep one reasonable backup copy. Private adaptations may be made for internal use only.
