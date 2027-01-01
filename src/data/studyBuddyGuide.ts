@@ -288,7 +288,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
       || /\brenewable\s+coal\b/.test(response);
     const coalCorrectlyClassified = /\bcoal\b/.test(response)
       && /\b(?:not|isn't|is not|non[ -]?renewable)\b.{0,35}\bcoal\b|\bcoal\b.{0,35}\b(?:not renewable|non[ -]?renewable)\b/.test(response);
-    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\\\\b' + word + '\\\\b').test(response));
+    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\\b' + word + '\\b').test(response));
 
     if (mentionsRenewable) observations.push('You used the term “renewable”, which is relevant to this topic.');
     else observations.push('Your answer does not yet use the key idea “renewable”. Try explaining what happens to the source over time.');
@@ -315,7 +315,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
 
   const words = (source.match(/[a-z]{5,}/g) ?? []).filter((word) => !COMMON_WORDS.has(word));
   const uniqueTerms = [...new Set(words)].slice(0, 12);
-  const included = uniqueTerms.filter((word) => new RegExp('\\\\b' + word + '\\\\b').test(response));
+  const included = uniqueTerms.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
   observations.push(included.length
     ? 'Your answer includes topic words such as ' + included.slice(0, 5).join(', ') + '. Explain what they mean rather than only naming them.'
     : 'I could not confidently match key topic words from the assignment to your answer. Re-read the task and include its most important idea in your own words.');
