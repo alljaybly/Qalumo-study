@@ -307,10 +307,16 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     if (/two sentences|2 sentences/.test(prompt) && sentenceCount !== 2) {
       observations.push('The instruction asks for two sentences; your response currently has about ' + sentenceCount + '.');
     }
+    const hasKeyIdeas = explainsRenewal && (mentionsNonRenewable || explainsLimitedSupply) && !coalIsRenewable;
+    const nextStep = coalIsRenewable
+      ? 'Correct the coal example first: coal is non-renewable because it takes millions of years to form. Then check that your two sentences explain both categories.'
+      : hasKeyIdeas
+        ? 'Good work — you have included the main ideas this question is checking. Read your two sentences once more, compare them with your class notes, and choose “Next question” when you are ready.'
+        : 'Try improving your explanation in two sentences: first explain how renewable sources are replenished, then contrast them with limited non-renewable sources. Use an example only if it helps make the difference clear.';
     return {
-      title: coalIsRenewable ? 'One idea needs correcting' : explainsRenewal && (mentionsNonRenewable || explainsLimitedSupply) ? 'You have included key ideas' : 'A useful start — build the explanation',
+      title: coalIsRenewable ? 'One idea needs correcting' : hasKeyIdeas ? 'You have included key ideas' : 'A useful start — build the explanation',
       observations,
-      nextStep: 'Try rewriting your explanation in two sentences: first explain how renewable sources are replenished, then contrast them with limited non-renewable sources. Use an example only if it helps make the difference clear.',
+      nextStep,
       confidenceNote: 'This is an offline keyword-based learning prompt, not a mark or a full scientific assessment. Check the explanation against your class notes.',
     };
   }
