@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { askAi, validateAiSettings } from '../services/ai';
 import { extractHomeworkText, MAX_HOMEWORK_FILE_BYTES } from '../services/document';
-import { AI_ACTION_LABELS, aiPromptFor, analyseAssignment, localHint } from '../data/studyBuddyGuide';
+import { AI_ACTION_LABELS, aiPromptFor, analyseAssignment, localHint, localQuizFeedback } from '../data/studyBuddyGuide';
 import type { AssignmentAction, AssignmentAnalysis } from '../data/studyBuddyGuide';
 import type { AiSettings } from '../types';
 
@@ -220,6 +220,9 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
     }
   }
 
+  const localFeedback = analysis && panel === 'quiz' && quizChecked[quizIndex]
+    ? localQuizFeedback(text, analysis.quiz[quizIndex] ?? '', quizAnswers[quizIndex] ?? '')
+    : null;
   const aiEnabled = aiSettings.mode !== 'off';
 
   if (!analysis) {
@@ -373,10 +376,12 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
               next[quizIndex] = true;
               return next;
             })}>I've tried this answer</button> : <>
-              <div className="ai-disclosure local-disclosure" role="status">
-                <strong>Check your thinking</strong>
-                <p>Did you answer the instruction word? Did you explain your idea in your own words? Can you support it with an example or a reason from your class notes? This local check does not mark correctness.</p>
-              </div>
+              {localFeedback && <div className="ai-disclosure local-disclosure" role="status">
+                <strong>{localFeedback.title}</strong>
+                <ul>{localFeedback.observations.map((observation) => <li key={observation}>{observation}</li>)}</ul>
+                <p><strong>Try this next:</strong> {localFeedback.nextStep}</p>
+                <p className="field-hint">{localFeedback.confidenceNote}</p>
+              </div>}
               {aiEnabled && <button className="button button-outline" type="button" disabled={quizFeedbackBusy} onClick={() => void askAiForQuizFeedback()}>{quizFeedbackBusy ? 'Getting feedback…' : 'Ask AI for feedback'}</button>}
               {quizFeedbackBusy && <p className="progress-message" role="status">Checking your attempt with the configured AI service…</p>}
               {quizFeedback && <div className="ai-answer"><strong>AI feedback — review it with your class notes.</strong><p>{quizFeedback}</p></div>}
