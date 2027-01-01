@@ -247,6 +247,87 @@ export function analyseAssignment(raw: string): AssignmentAnalysis {
   return analysis;
 }
 
+
+export type LocalQuizFeedback = {
+  title: string;
+  observations: string[];
+  nextStep: string;
+  confidenceNote: string;
+};
+
+function hasAny(text: string, patterns: RegExp[]): boolean {
+  return patterns.some((pattern) => pattern.test(text));
+}
+
+// Conservative, offline feedback. It highlights evidence in the learner's own words;
+// it does not assign marks or claim that an open-ended response is fully correct.
+export function localQuizFeedback(assignmentText: string, question: string, answer: string): LocalQuizFeedback {
+  const source = assignmentText.toLocaleLowerCase();
+  const prompt = question.toLocaleLowerCase();
+  const response = answer.trim().toLocaleLowerCase();
+  const observations: string[] = [];
+
+  const renewableTopic = /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(source)
+    || /renewable|non-renewable|nonrenewable/.test(prompt);
+
+  if (renewableTopic) {
+    const mentionsRenewable = /\brenewable\b/.test(response);
+    const explainsRenewal = hasAny(response, [
+      /naturally\s+(?:replenish|replace|renew|restore)/,
+      /(?:replenish|replace|renew)\w*\s+naturally/,
+      /(?:keeps? being|continually)\s+(?:replaced|replenished)/,
+      /will not run out|won't run out/,
+    ]);
+    const mentionsNonRenewable = /\bnon[ -]?renewable\b/.test(response);
+    const explainsLimitedSupply = hasAny(response, [
+      /finite|limited supply|cannot be replaced|not (?:easily )?replaced/,
+      /takes? millions? of years|formed over millions? of years/,
+      /will run out|eventually run out/,
+    ]);
+    const coalIsRenewable = /\bcoal\s+(?:is|are|can be called)\s+renewable\b/.test(response)
+      || /\brenewable\s+coal\b/.test(response);
+    const coalCorrectlyClassified = /\bcoal\b/.test(response)
+      && /\b(?:not|isn't|is not|non[ -]?renewable)\b.{0,35}\bcoal\b|\bcoal\b.{0,35}\b(?:not renewable|non[ -]?renewable)\b/.test(response);
+    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\\\\b' + word + '\\\\b').test(response));
+
+    if (mentionsRenewable) observations.push('You used the term “renewable”, which is relevant to this topic.');
+    else observations.push('Your answer does not yet use the key idea “renewable”. Try explaining what happens to the source over time.');
+    if (explainsRenewal) observations.push('You explain that renewable sources are naturally replaced or replenished. That is an important part of the meaning.');
+    else observations.push('Add why a source is called renewable: it is naturally replenished or replaced.');
+    if (mentionsNonRenewable && explainsLimitedSupply) observations.push('You also connect non-renewable energy with a limited supply or the very long time needed to form it.');
+    else if (mentionsNonRenewable) observations.push('You mention non-renewable energy. Make the contrast clearer by explaining that these sources are limited or take a very long time to form.');
+    else observations.push('The question is about the main idea, so include the contrast with non-renewable sources as well.');
+    if (coalIsRenewable) observations.push('Important correction: coal is non-renewable, not renewable. It takes millions of years to form, so it cannot be replaced on a human timescale.');
+    else if (coalCorrectlyClassified) observations.push('Good distinction: you identify coal as non-renewable.');
+    if (examples.length) observations.push('Examples you included: ' + [...new Set(examples)].join(', ') + '. Check that each is in the correct category.');
+
+    const sentenceCount = response.split(/[.!?]+/).filter((part) => part.trim()).length;
+    if (/two sentences|2 sentences/.test(prompt) && sentenceCount !== 2) {
+      observations.push('The instruction asks for two sentences; your response currently has about ' + sentenceCount + '.');
+    }
+    return {
+      title: coalIsRenewable ? 'One idea needs correcting' : explainsRenewal && (mentionsNonRenewable || explainsLimitedSupply) ? 'You have included key ideas' : 'A useful start — build the explanation',
+      observations,
+      nextStep: 'Try rewriting your explanation in two sentences: first explain how renewable sources are replenished, then contrast them with limited non-renewable sources. Use an example only if it helps make the difference clear.',
+      confidenceNote: 'This is an offline keyword-based learning prompt, not a mark or a full scientific assessment. Check the explanation against your class notes.',
+    };
+  }
+
+  const words = (source.match(/[a-z]{5,}/g) ?? []).filter((word) => !COMMON_WORDS.has(word));
+  const uniqueTerms = [...new Set(words)].slice(0, 12);
+  const included = uniqueTerms.filter((word) => new RegExp('\\\\b' + word + '\\\\b').test(response));
+  observations.push(included.length
+    ? 'Your answer includes topic words such as ' + included.slice(0, 5).join(', ') + '. Explain what they mean rather than only naming them.'
+    : 'I could not confidently match key topic words from the assignment to your answer. Re-read the task and include its most important idea in your own words.');
+  observations.push('Check that you have answered the instruction word and supported your idea with a relevant reason or example.');
+  return {
+    title: 'Review your explanation',
+    observations,
+    nextStep: 'Add one clear sentence explaining the main idea, then check it against the assignment instructions and your class notes.',
+    confidenceNote: 'This offline check looks for limited wording clues only. It cannot judge the full meaning or award a mark.',
+  };
+}
+
 export function localHint(analysis: AssignmentAnalysis): string {
   const hint = analysis.instructionWords.map((word) => HINTS[word]).find(Boolean);
   return hint ?? DEFAULT_HINT;
