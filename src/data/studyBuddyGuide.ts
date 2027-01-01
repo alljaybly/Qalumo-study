@@ -275,6 +275,8 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     const explainsRenewal = hasAny(response, [
       /naturally\s+(?:replenish|replace|renew|restore)/,
       /(?:replenish|replace|renew)\w*\s+naturally/,
+      /(?:nature|natural processes?)\s+(?:replaces?|replenishes?|renews?)/,
+      /(?:replaced|replenished|renewed)\s+by\s+nature/,
       /(?:keeps? being|continually)\s+(?:replaced|replenished)/,
       /will not run out|won't run out/,
     ]);
