@@ -50,7 +50,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
   }, [startWithLink]);
 
   function resetQuiz() {
-    resetQuiz();
+    setQuizAnswers([]);
     setQuizIndex(0);
     setQuizChecked([]);
     setQuizFeedback('');
