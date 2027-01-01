@@ -1,0 +1,28 @@
+PROPRIETARY SKILL LICENCE — DRAFT FOR REVIEW
+
+Copyright (c) [YEAR] [CONFIRMED LEGAL RIGHTS-HOLDER NAME]. All rights reserved.
+
+This draft applies only to the Qalumo South African Homework Coach skill files and accompanying examples distributed with it (the “Skill Materials”). It does not replace or override licences for third-party software, data, trademarks, or other materials separately identified.
+
+1. Ownership
+Subject to applicable law and third-party rights, the Skill Materials are provided by [CONFIRMED LEGAL RIGHTS-HOLDER NAME] (“Licensor”). No ownership transfer is made to the recipient.
+
+2. Permitted use
+After lawful acquisition, the original purchaser or authorised recipient may use the Skill Materials for personal learning or internal tutoring/education activities and keep one reasonable backup copy. Private adaptations may be made for internal use only.
+
+3. Restrictions
+Without prior written permission, the recipient may not resell, sublicense, rent, publish, commercially redistribute, or share the Skill Materials outside the purchaser's household or licensed organisation; remove notices; present the materials as their own product; or distribute a substantially similar competing prompt pack derived from them.
+
+4. No guarantee
+The Skill Materials are educational support aids supplied “as is” to the extent permitted by law. No learning outcome, accuracy, uninterrupted availability, curriculum alignment, or suitability for a particular learner is guaranteed. Human supervision remains necessary.
+
+5. Privacy and safeguarding
+Recipients must avoid submitting unnecessary personal or sensitive learner information to an AI service and must comply with applicable privacy, child-safety, school, and platform requirements.
+
+6. Third-party rights
+Third-party materials remain subject to their own licences. This draft does not claim ownership of third-party material or restrict rights granted by third-party licences.
+
+7. Governing law
+This draft is intended for review under the laws of the Republic of South Africa. Final terms require review by a South African legal practitioner before commercial release.
+
+DRAFT ONLY. Complete the placeholders, check consumer-law and enforceability issues, and obtain legal review before sale.
