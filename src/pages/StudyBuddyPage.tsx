@@ -30,6 +30,10 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
   const [panel, setPanel] = useState<AssignmentAction | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<string[]>([]);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizChecked, setQuizChecked] = useState<boolean[]>([]);
+  const [quizFeedback, setQuizFeedback] = useState('');
+  const [quizFeedbackBusy, setQuizFeedbackBusy] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
   const [fileProgress, setFileProgress] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,6 +49,14 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
     if (startWithLink) textRef.current?.focus();
   }, [startWithLink]);
 
+  function resetQuiz() {
+    resetQuiz();
+    setQuizIndex(0);
+    setQuizChecked([]);
+    setQuizFeedback('');
+    setQuizFeedbackBusy(false);
+  }
+
   useEffect(() => {
     if (panel) panelRef.current?.scrollIntoView({ block: 'nearest' });
   }, [panel]);
@@ -58,7 +70,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
     setAnalysis(analyseAssignment(value));
     setPanel(null);
     setStepIndex(0);
-    setQuizAnswers([]);
+    resetQuiz();
     setAiReply('');
     setAiError('');
     setSaved(false);
@@ -71,7 +83,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
     setAnalysis(null);
     setPanel(null);
     setStepIndex(0);
-    setQuizAnswers([]);
+    resetQuiz();
     setAiReply('');
     setAiError('');
     setSaved(false);
@@ -98,7 +110,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
       setAnalysis(analyseAssignment(result.text));
       setStepIndex(0);
       setPanel(null);
-      setQuizAnswers([]);
+      resetQuiz();
       setNotice(`Read ${result.text.length.toLocaleString()} characters from ${file.name} on this device. Check that the text looks right, then work through the steps.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The file could not be read. You can paste or type the text instead.');
@@ -117,7 +129,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
     setAnalysis(analyseAssignment(value));
     setStepIndex(0);
     setPanel(null);
-    setQuizAnswers([]);
+    resetQuiz();
     setAiReply('');
     setNotice('Using the updated assignment text.');
     setError('');
@@ -156,6 +168,45 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
       setAiError(cause instanceof Error ? cause.message : 'The AI request could not be completed. Check the service settings and connection.');
     } finally {
       setAiBusy(false);
+    }
+  }
+
+  async function askAiForQuizFeedback() {
+    if (!analysis) return;
+    const question = analysis.quiz[quizIndex];
+    const answer = (quizAnswers[quizIndex] ?? '').trim();
+    if (!question || !answer) return;
+    const configError = validateAiSettings(aiSettings);
+    if (configError) {
+      setAiError(aiSettings.mode === 'off'
+        ? 'AI is off. You can still use the self-check below, or turn AI on in Settings.'
+        : configError);
+      return;
+    }
+    if (aiSettings.mode === 'online' && !apiKey.trim()) {
+      setAiError('Enter your API key for this session in Settings before using AI. It is not saved or exported.');
+      return;
+    }
+    const disclosure = aiSettings.mode === 'online'
+      ? 'This sends the current question and your answer to your configured online provider for feedback. The provider may charge fees and has its own data-handling terms. Continue?'
+      : `This sends the current question and your answer to the local service at ${aiSettings.baseUrl}. Continue?`;
+    if (!window.confirm(disclosure)) return;
+    setAiError('');
+    setQuizFeedback('');
+    setQuizFeedbackBusy(true);
+    try {
+      const reply = await askAi(
+        aiSettings,
+        apiKey,
+        `Assignment context: ${analysis.summary}\nQuestion: ${question}\nLearner's attempt: ${answer}`,
+        'Act as a patient, age-appropriate study coach. Give feedback on this learner attempt. Identify what is correct first, then one specific gap or misconception if present. Do not shame the learner, invent a mark or claim certainty when the answer depends on missing class material. Give one small hint and invite a retry. Do not write assessed work for submission.',
+        300,
+      );
+      setQuizFeedback(reply);
+    } catch (cause) {
+      setAiError(cause instanceof Error ? cause.message : 'Feedback could not be generated. The learner can still use the self-check prompts.');
+    } finally {
+      setQuizFeedbackBusy(false);
     }
   }
 
@@ -282,7 +333,7 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
           className={`button ${panel === action ? 'button-primary' : 'button-outline'}`}
           type="button"
           aria-pressed={panel === action}
-          onClick={() => setPanel((current) => current === action ? null : action)}
+          onClick={() => { if (action === 'quiz' && panel !== 'quiz') resetQuiz(); setPanel((current) => current === action ? null : action); }}
         >{label}</button>)}
       </div>
 
@@ -301,19 +352,45 @@ export default function StudyBuddyPage({ initialText, startWithLink, aiSettings,
         </>}
         {panel === 'quiz' && <>
           <h3>Check your understanding</h3>
-          <p>Answer out loud or in the boxes. Nothing is marked or saved.</p>
-          <ol className="buddy-quiz">
-            {analysis.quiz.map((question, index) => <li key={question}>
-              <label>{question}
-                <textarea rows={2} maxLength={500} value={quizAnswers[index] ?? ''} onChange={(event) => setQuizAnswers((current) => {
+          {quizIndex < analysis.quiz.length ? <>
+            <p className="field-hint">Question {quizIndex + 1} of {analysis.quiz.length} · Your answers stay in this session unless you save the assignment separately.</p>
+            <div className="buddy-quiz-question">
+              <strong>{analysis.quiz[quizIndex]}</strong>
+              <label htmlFor="buddy-quiz-answer">Your answer</label>
+              <textarea id="buddy-quiz-answer" rows={3} maxLength={1000} value={quizAnswers[quizIndex] ?? ''} onChange={(event) => {
+                const value = event.target.value;
+                setQuizAnswers((current) => {
                   const next = [...current];
-                  next[index] = event.target.value;
+                  next[quizIndex] = value;
                   return next;
-                })} placeholder="Your answer in your own words" />
-              </label>
-            </li>)}
-          </ol>
-          <p className="field-hint">If you cannot answer one, that is the part to reread first.</p>
+                });
+                setQuizChecked((current) => current.map((checked, index) => index === quizIndex ? false : checked));
+                setQuizFeedback('');
+              }} placeholder="Try in your own words…" />
+            </div>
+            {!quizChecked[quizIndex] ? <button className="button button-primary" type="button" disabled={!(quizAnswers[quizIndex] ?? '').trim()} onClick={() => setQuizChecked((current) => {
+              const next = [...current];
+              next[quizIndex] = true;
+              return next;
+            })}>I've tried this answer</button> : <>
+              <div className="ai-disclosure local-disclosure" role="status">
+                <strong>Check your thinking</strong>
+                <p>Did you answer the instruction word? Did you explain your idea in your own words? Can you support it with an example or a reason from your class notes? This local check does not mark correctness.</p>
+              </div>
+              {aiEnabled && <button className="button button-outline" type="button" disabled={quizFeedbackBusy} onClick={() => void askAiForQuizFeedback()}>{quizFeedbackBusy ? 'Getting feedback…' : 'Ask AI for feedback'}</button>}
+              {quizFeedbackBusy && <p className="progress-message" role="status">Checking your attempt with the configured AI service…</p>}
+              {quizFeedback && <div className="ai-answer"><strong>AI feedback — review it with your class notes.</strong><p>{quizFeedback}</p></div>}
+              <div className="buddy-step-actions">
+                <button className="button button-light" type="button" onClick={() => { setQuizChecked((current) => current.map((checked, index) => index === quizIndex ? false : checked)); setQuizFeedback(''); }}>Try again</button>
+                <button className="button button-primary" type="button" onClick={() => { setQuizIndex((index) => index + 1); setQuizFeedback(''); }}> {quizIndex === analysis.quiz.length - 1 ? 'Finish quiz' : 'Next question'} <span aria-hidden="true">→</span></button>
+              </div>
+            </>}
+          </> : <>
+            <h4>Practice session complete</h4>
+            <p>You attempted {quizAnswers.filter((answer) => answer.trim()).length} of {analysis.quiz.length} questions. Your answers were not automatically marked and this session summary is not saved as a result.</p>
+            <button className="button button-outline" type="button" onClick={resetQuiz}>Practise again</button>
+          </>}
+          <p className="field-hint">Qalumo does not guess whether an open-ended answer is correct. Optional AI feedback is only sent after you choose it and confirm.</p>
         </>}
         {panel === 'plan' && <>
           <h3>Small steps</h3>
