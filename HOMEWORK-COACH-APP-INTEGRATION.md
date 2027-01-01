@@ -37,3 +37,23 @@ Observed capabilities in the current source:
 - Keep learner data local unless the user deliberately approves a clearly explained alternative.
 - Do not merge to `main`, publish, or deploy as part of this assessment.
 - The standalone prompt skill is not connected to app IndexedDB or the app's saved homework/results.
+
+## V2 first app implementation — committed
+
+**Commit:** `4580ed38b006f22db72bd75263f71bb4880cbf83`
+
+The existing Study Buddy quiz panel now supports:
+- one question displayed at a time;
+- a learner answer field with a 1,000-character limit;
+- an explicit “I've tried this answer” step before moving on;
+- a local self-check prompt that does not pretend to grade open-ended answers;
+- optional AI feedback for the current question and learner attempt, with the existing provider disclosure and explicit confirmation;
+- retry and next-question controls;
+- a session-end summary that counts attempted questions but clearly says answers were not automatically marked or saved as a result;
+- reset of quiz state when a new assignment is started, changed, or loaded.
+
+The quiz remains usable with AI switched off. No new dependency or remote data store was introduced.
+
+## Verification still required
+
+The GitHub connector commit succeeded, but a TypeScript production build and browser interaction test have **not** yet been run in this environment. The repository currently declares only `dev`, `build`, and `preview` package scripts and no test runner. The branch has no visible GitHub Actions workflow run for this commit. Treat this as implemented but not yet build-verified or release-ready. The next step is to run `npm run build` in Codespaces and fix any errors before browser testing.
