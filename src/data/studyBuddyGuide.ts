@@ -267,6 +267,23 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   const response = answer.trim().toLocaleLowerCase();
   const observations: string[] = [];
 
+  // A definition question names its own term. Do not let a different topic elsewhere
+  // in the assignment (for example, renewable energy) hijack this question's feedback.
+  const quotedTerm = prompt.match(/["“']([^"”']{2,60})["”']/)?.[1]?.trim();
+  const quotedTermIsRenewable = /renewable|non-renewable|nonrenewable/.test(quotedTerm ?? '');
+  if (quotedTerm && !quotedTermIsRenewable) {
+    return {
+      title: 'Build the definition',
+      observations: [
+        `This question asks you to explain “${quotedTerm}” in your own words.`,
+        'Start by saying what the word means, then add one example or describe what it includes.',
+        'Check the meaning in your class notes and make sure your explanation answers this exact question.',
+      ],
+      nextStep: 'Try again with one clear sentence explaining the meaning of the word “' + quotedTerm + '”. Add an example if it helps.',
+      confidenceNote: 'This offline prompt checks the question wording, not whether your definition is scientifically complete. Check it against your class notes.',
+    };
+  }
+
   const renewableTopic = /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(source)
     || /renewable|non-renewable|nonrenewable/.test(prompt);
 
