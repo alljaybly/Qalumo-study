@@ -206,9 +206,9 @@ function buildSteps(analysis: Omit<AssignmentAnalysis, 'steps'>): string[] {
 export function analyseAssignment(raw: string): AssignmentAnalysis {
   const text = raw.trim();
   const sentences = sentencesOf(text);
-  const instructionWords = INSTRUCTION_WORDS.filter((word) => new RegExp(`\\b${word}s?\\b`, 'i').test(text));
+  const instructionWords = INSTRUCTION_WORDS.filter((word) => new RegExp(`\b${word}s?\b`, 'i').test(text));
   const taskSentences = sentences
-    .filter((sentence) => INSTRUCTION_WORDS.some((word) => new RegExp(`\\b${word}s?\\b`, 'i').test(sentence)))
+    .filter((sentence) => INSTRUCTION_WORDS.some((word) => new RegExp(`\b${word}s?\b`, 'i').test(sentence)))
     .slice(0, 3)
     .map((sentence) => truncate(sentence, 180));
 
@@ -274,10 +274,10 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   if (quotedTerm && !quotedTermIsRenewable) {
     const isSciencesDefinition = /^(?:the )?sciences?$/i.test(quotedTerm);
     if (isSciencesDefinition) {
-      const mentionsLearningOrStudy = /\\b(learn|learning|study|studying|understand|understanding|investigat|explor)\\w*\\b/.test(response);
-      const mentionsNaturalWorld = /\\b(world|nature|natural|environment|universe|living things|life)\\b/.test(response);
-      const mentionsScientificSubjects = /\\b(science|sciences|animals|plants|living things|materials|matter|energy|earth|space|forces|substances|bodies)\\b/.test(response);
-      const mentionsHowThingsWork = /\\b(how things work|how the world works|work|works|happen|happens|change|changes|behave|behaviour|behavior)\\b/.test(response);
+      const mentionsLearningOrStudy = /\b(learn|learning|study|studying|understand|understanding|investigat|explor)\\w*\b/.test(response);
+      const mentionsNaturalWorld = /\b(world|nature|natural|environment|universe|living things|life)\b/.test(response);
+      const mentionsScientificSubjects = /\b(science|sciences|animals|plants|living things|materials|matter|energy|earth|space|forces|substances|bodies)\b/.test(response);
+      const mentionsHowThingsWork = /\b(how things work|how the world works|work|works|happen|happens|change|changes|behave|behaviour|behavior)\b/.test(response);
       const hasUsefulDefinition = mentionsLearningOrStudy && (mentionsNaturalWorld || mentionsScientificSubjects || mentionsHowThingsWork);
       const details = [
         mentionsLearningOrStudy ? 'You describe science as learning, studying or investigating.' : '',
@@ -333,7 +333,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
       || /\brenewable\s+coal\b/.test(response);
     const coalCorrectlyClassified = /\bcoal\b/.test(response)
       && /\b(?:not|isn't|is not|non[ -]?renewable)\b.{0,35}\bcoal\b|\bcoal\b.{0,35}\b(?:not renewable|non[ -]?renewable)\b/.test(response);
-    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\b' + word + '\b').test(response));
 
     if (mentionsRenewable) observations.push('You used the term “renewable”, which is relevant to this topic.');
     else observations.push('Your answer does not yet use the key idea “renewable”. Try explaining what happens to the source over time.');
@@ -366,7 +366,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
 
   const words = (source.match(/[a-z]{5,}/g) ?? []).filter((word) => !COMMON_WORDS.has(word));
   const uniqueTerms = [...new Set(words)].slice(0, 12);
-  const included = uniqueTerms.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+  const included = uniqueTerms.filter((word) => new RegExp('\b' + word + '\b').test(response));
   observations.push(included.length
     ? 'Your answer includes topic words such as ' + included.slice(0, 5).join(', ') + '. Explain what they mean rather than only naming them.'
     : 'I could not confidently match key topic words from the assignment to your answer. Re-read the task and include its most important idea in your own words.');
