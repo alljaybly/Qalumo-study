@@ -272,6 +272,32 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   const quotedTerm = prompt.match(/["“']([^"”']{2,60})["”']/)?.[1]?.trim();
   const quotedTermIsRenewable = /renewable|non-renewable|nonrenewable/.test(quotedTerm ?? '');
   if (quotedTerm && !quotedTermIsRenewable) {
+    const isSciencesDefinition = /^(?:the )?sciences?$/i.test(quotedTerm);
+    if (isSciencesDefinition) {
+      const mentionsLearningOrStudy = /\\b(learn|learning|study|studying|understand|understanding|investigat|explor)\\w*\\b/.test(response);
+      const mentionsNaturalWorld = /\\b(world|nature|natural|environment|universe|living things|life)\\b/.test(response);
+      const mentionsScientificSubjects = /\\b(science|sciences|animals|plants|living things|materials|matter|energy|earth|space|forces|substances|bodies)\\b/.test(response);
+      const mentionsHowThingsWork = /\\b(how things work|how the world works|work|works|happen|happens|change|changes|behave|behaviour|behavior)\\b/.test(response);
+      const hasUsefulDefinition = mentionsLearningOrStudy && (mentionsNaturalWorld || mentionsScientificSubjects || mentionsHowThingsWork);
+      const details = [
+        mentionsLearningOrStudy ? 'You describe science as learning, studying or investigating.' : '',
+        mentionsNaturalWorld ? 'You connect it with the natural world or living things.' : '',
+        mentionsScientificSubjects ? 'You include examples of things science studies.' : '',
+        mentionsHowThingsWork ? 'You mention understanding how things work or happen.' : '',
+      ].filter(Boolean);
+      return {
+        title: hasUsefulDefinition ? 'You have described the main idea' : 'Build the definition',
+        observations: [
+          `This question asks you to explain “${quotedTerm}” in your own words.`,
+          ...(details.length ? details : ['Start by saying that science is a way of learning about or investigating the world.']),
+          'Check the meaning in your class notes and make sure your explanation answers this exact question.',
+        ],
+        nextStep: hasUsefulDefinition
+          ? 'Good work — your explanation includes useful ideas about what science studies. Compare it with your class notes and add a specific example if your teacher expects one.'
+          : 'Try again with one clear sentence explaining that science is a way of learning about or investigating the world. Add an example of something science studies if it helps.',
+        confidenceNote: 'This is an offline keyword-based prompt, not a mark or a complete scientific assessment. Check your definition against your class notes.',
+      };
+    }
     return {
       title: 'Build the definition',
       observations: [
