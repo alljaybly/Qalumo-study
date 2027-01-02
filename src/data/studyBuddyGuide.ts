@@ -360,6 +360,90 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     };
   }
 
+
+  // Match feedback to the actual instruction, not merely the topic mentioned.
+  // This prevents an examples question being graded like a definition question.
+  if (/give|name|list/.test(prompt) && /two examples|examples/.test(prompt) && /renewable/.test(prompt) && !/non[ -]?renewable/.test(prompt)) {
+    const validExamples = ['sunlight', 'sun', 'solar', 'wind', 'water', 'hydro', 'hydroelectric', 'geothermal', 'biomass', 'tidal', 'wave'];
+    const invalidExamples = ['coal', 'oil', 'petrol', 'diesel', 'natural gas', 'gas'];
+    const foundValid = validExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+    const foundInvalid = invalidExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+    const enough = new Set(foundValid.map((word) => ['sunlight', 'sun', 'solar'].includes(word) ? 'solar' : ['water', 'hydro', 'hydroelectric'].includes(word) ? 'hydro' : word)).size >= 2;
+    return {
+      title: foundInvalid.length ? 'Check the energy-source categories' : enough ? 'You have given examples' : 'Add two renewable examples',
+      observations: [
+        foundValid.length ? 'Renewable examples recognised: ' + [...new Set(foundValid)].join(', ') + '.' : 'Choose examples such as sunlight, wind, flowing water, geothermal heat or biomass.',
+        ...(foundInvalid.length ? ['These are not renewable examples: ' + [...new Set(foundInvalid)].join(', ') + '. Coal, oil and natural gas are non-renewable.'] : []),
+        'This question asks for two examples; it does not require a full definition of renewable energy.',
+      ],
+      nextStep: enough && !foundInvalid.length
+        ? 'Good — you have named at least two renewable sources. Check the spelling and categories against your class notes, then continue.'
+        : 'Try again by naming two different renewable sources, for example sunlight and wind.',
+      confidenceNote: 'This offline check recognises a limited list of common examples. It does not award a mark; check your class notes.',
+    };
+  }
+
+  if (/give|name|list/.test(prompt) && /two examples|examples/.test(prompt) && /non[ -]?renewable/.test(prompt)) {
+    const validExamples = ['coal', 'oil', 'petrol', 'diesel', 'natural gas', 'gas'];
+    const invalidExamples = ['sunlight', 'sun', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'tidal', 'wave'];
+    const foundValid = validExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+    const foundInvalid = invalidExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
+    const enough = new Set(foundValid.map((word) => ['petrol', 'diesel', 'oil'].includes(word) ? 'oil' : ['natural gas', 'gas'].includes(word) ? 'gas' : word)).size >= 2;
+    return {
+      title: foundInvalid.length ? 'Check the energy-source categories' : enough ? 'You have given examples' : 'Add two non-renewable examples',
+      observations: [
+        foundValid.length ? 'Non-renewable examples recognised: ' + [...new Set(foundValid)].join(', ') + '.' : 'Choose examples such as coal, oil or natural gas.',
+        ...(foundInvalid.length ? ['These are renewable examples, not non-renewable: ' + [...new Set(foundInvalid)].join(', ') + '.'] : []),
+        'This question asks for two examples, not a definition.',
+      ],
+      nextStep: enough && !foundInvalid.length
+        ? 'Good — you have named at least two non-renewable sources. Check the categories against your class notes, then continue.'
+        : 'Try again by naming two different non-renewable sources, for example coal and oil.',
+      confidenceNote: 'This offline check recognises a limited list of common examples. It does not award a mark; check your class notes.',
+    };
+  }
+
+  if (/advantage/.test(prompt) && /disadvantage/.test(prompt)) {
+    const hasAdvantage = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/.test(response);
+    const hasDisadvantage = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/.test(response);
+    return {
+      title: hasAdvantage && hasDisadvantage ? 'You have considered both sides' : 'Check both sides of the question',
+      observations: [
+        hasAdvantage ? 'You appear to mention an advantage or benefit.' : 'Add one clear advantage — a benefit of that energy source.',
+        hasDisadvantage ? 'You appear to mention a disadvantage or drawback.' : 'Add one clear disadvantage — a problem or limitation.',
+        'Make sure you give an advantage and a disadvantage for each type if that is what your teacher expects.',
+      ],
+      nextStep: 'Use a simple structure: renewable — one advantage and one disadvantage; non-renewable — one advantage and one disadvantage. Check the facts against your class notes.',
+      confidenceNote: 'This offline check looks for wording clues only. It cannot judge whether each reason is scientifically accurate or complete.',
+    };
+  }
+
+  if (/explain what non[ -]?renewable energy means/.test(prompt)) {
+    const definition = /limited|finite|cannot be replaced|not (?:easily )?replaced|takes? millions? of years|formed over millions? of years|will run out|eventually run out/.test(response);
+    return {
+      title: definition ? 'You have the main idea' : 'Build the definition',
+      observations: [
+        'This question asks what non-renewable energy means.',
+        definition ? 'You mention that the source is limited, takes a very long time to form, or can run out.' : 'Explain that these sources are limited and take a very long time to form, so they cannot be replaced quickly.',
+      ],
+      nextStep: 'Try one clear sentence in your own words, then check it against your class notes.',
+      confidenceNote: 'This is an offline keyword prompt, not a mark or a complete scientific assessment.',
+    };
+  }
+
+  if (/explain what renewable energy means/.test(prompt)) {
+    const definition = /naturally\s+(?:replenish|replace|renew|restore)|(?:replenish|replace|renew)\w*\s+naturally|nature\s+(?:replaces?|replenishes?|renews?)|(?:replaced|replenished|renewed)\s+by nature|will not run out|won't run out/.test(response);
+    return {
+      title: definition ? 'You have the main idea' : 'Build the definition',
+      observations: [
+        'This question asks what renewable energy means.',
+        definition ? 'You explain that nature replenishes or replaces the source.' : 'Explain that renewable sources are naturally replenished or replaced over time.',
+      ],
+      nextStep: 'Try one clear sentence in your own words. You can add one example, then check your definition against your class notes.',
+      confidenceNote: 'This is an offline keyword prompt, not a mark or a complete scientific assessment.',
+    };
+  }
+
   const renewableTopic = /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(prompt)
     || (/main idea|explain.*friend/.test(prompt) && /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(source));
 
