@@ -242,6 +242,10 @@ export function analyseAssignment(raw: string): AssignmentAnalysis {
     quiz.push(`How would you ${quizVerb} the main idea to a friend in two sentences?`);
   }
   if (analysis.terms[0]) quiz.push(`What does “${analysis.terms[0]}” mean? Say it in your own words, then check your class notes.`);
+  // Keep a short practice session useful even when the assignment parser finds
+  // only one or two specific prompts. This gives the learner a third question
+  // instead of ending unexpectedly after the second answer.
+  if (quiz.length < 3) quiz.push('What is one important word or idea in this assignment, and what does it mean?');
   analysis.quiz = quiz.slice(0, 4);
   analysis.steps = buildSteps(analysis);
   return analysis;
