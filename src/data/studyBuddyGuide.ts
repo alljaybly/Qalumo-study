@@ -406,7 +406,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   if (/advantage/.test(prompt) && /disadvantage/.test(prompt)) {
     const advantageClue = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/;
     const disadvantageClue = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/;
-    const lines = response.split(/\\r?\\n/);
+    const lines = response.split(/\r?\n/);
     const renewableStart = lines.findIndex((line) => /^\\s*(?:[-*]\\s*)?renewable(?: energy)?\\s*:?\\s*$/i.test(line));
     const nonRenewableStart = lines.findIndex((line) => /^\\s*(?:[-*]\\s*)?non[ -]?renewable(?: energy)?\\s*:?\\s*$/i.test(line));
     const renewableEnd = nonRenewableStart > renewableStart ? nonRenewableStart : lines.length;
