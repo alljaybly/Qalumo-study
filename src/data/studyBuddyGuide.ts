@@ -309,7 +309,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   if (quotedTerm && !quotedTermIsRenewable) {
     const isSciencesDefinition = /^(?:the )?sciences?$/i.test(quotedTerm);
     if (isSciencesDefinition) {
-      const mentionsLearningOrStudy = /\b(learn|learning|study|studying|understand|understanding|investigat|explor)\\w*\b/.test(response);
+      const mentionsLearningOrStudy = /\b(learn|learning|study|studying|understand|understanding|investigat|explor)\w*\b/.test(response);
       const mentionsNaturalWorld = /\b(world|nature|natural|environment|universe|living things|life)\b/.test(response);
       const mentionsScientificSubjects = /\b(science|sciences|animals|plants|living things|materials|matter|energy|earth|space|forces|substances|bodies)\b/.test(response);
       const mentionsHowThingsWork = /\b(how things work|how the world works|work|works|happen|happens|change|changes|behave|behaviour|behavior)\b/.test(response);
