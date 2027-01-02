@@ -314,8 +314,23 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     };
   }
 
-  const renewableTopic = /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(source)
-    || /renewable|non-renewable|nonrenewable/.test(prompt);
+  // A general catch-all quiz question must not inherit a topic-specific
+  // checker merely because that topic appears elsewhere in the assignment.
+  if (/important word or idea/.test(prompt)) {
+    const hasAttempt = response.length > 0;
+    return {
+      title: hasAttempt ? 'You have made a start' : 'Choose an idea to explain',
+      observations: [
+        'This question lets you choose an important word or idea from the assignment.',
+        'Name the word or idea, explain what it means in your own words, and say how it connects to the task.',
+      ],
+      nextStep: 'Check your explanation against the assignment and your class notes. If you are unsure, choose a word from the instructions and explain what you think it means.',
+      confidenceNote: 'This is an offline study prompt. It does not assess whether your chosen explanation is complete or award a mark.',
+    };
+  }
+
+  const renewableTopic = /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(prompt)
+    || (/main idea|explain.*friend/.test(prompt) && /renewable|non-renewable|nonrenewable|fossil fuel|coal|solar energy|wind energy/.test(source));
 
   if (renewableTopic) {
     const mentionsRenewable = /\brenewable\b/.test(response);
