@@ -188,21 +188,21 @@ function findTerms(text: string): string[] {
 function extractNumberedQuestions(text: string): string[] {
   const lines = text.split(/\r?\n/);
   const questions: string[] = [];
-  let current = '';
+  let current: string | null = null;
 
   const saveCurrent = () => {
-    const value = current.trim().replace(/\s+/g, ' ');
+    const value = (current ?? '').trim().replace(/\s+/g, ' ');
     if (value) questions.push(value);
-    current = '';
+    current = null;
   };
 
   for (const line of lines) {
-    const match = line.match(/^\s*(?:\d{1,2}[.)]|(?:question|q)\s*\d{1,2}[).:]?)\s*(.+?)\s*$/i);
+    const match = line.match(/^\s*(?:\d{1,2}[.)]|(?:question|q)\s*\d{1,2}[).:]?)\s*(.*?)\s*$/i);
     if (match) {
       saveCurrent();
       current = match[1];
-    } else if (current && line.trim()) {
-      current += ' ' + line.trim();
+    } else if (current !== null && line.trim()) {
+      current += (current ? ' ' : '') + line.trim();
     }
   }
   saveCurrent();
@@ -363,7 +363,9 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
 
   // Match feedback to the actual instruction, not merely the topic mentioned.
   // This prevents an examples question being graded like a definition question.
-  if (/give|name|list/.test(prompt) && /two examples|examples/.test(prompt) && /renewable/.test(prompt) && !/non[ -]?renewable/.test(prompt)) {
+  const asksForExamples = /\b(?:give|name|list|provide|identify|what are|which are)\b/.test(prompt)
+    && /\b(?:two|2)\s+(?:(?:renewable|non[ -]?renewable)\s+)?(?:different\s+)?(?:examples?|sources?)\b|\bexamples?\b/.test(prompt);
+  if (asksForExamples && /renewable/.test(prompt) && !/non[ -]?renewable/.test(prompt)) {
     const validExamples = ['sunlight', 'sun', 'solar', 'wind', 'water', 'hydro', 'hydroelectric', 'geothermal', 'biomass', 'tidal', 'wave'];
     const invalidExamples = ['coal', 'oil', 'petrol', 'diesel', 'natural gas', 'gas'];
     const foundValid = validExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
@@ -383,7 +385,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     };
   }
 
-  if (/give|name|list/.test(prompt) && /two examples|examples/.test(prompt) && /non[ -]?renewable/.test(prompt)) {
+  if (asksForExamples && /non[ -]?renewable/.test(prompt)) {
     const validExamples = ['coal', 'oil', 'petrol', 'diesel', 'natural gas', 'gas'];
     const invalidExamples = ['sunlight', 'sun', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'tidal', 'wave'];
     const foundValid = validExamples.filter((word) => new RegExp('\\b' + word + '\\b').test(response));
@@ -404,8 +406,8 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   }
 
   if (/advantage/.test(prompt) && /disadvantage/.test(prompt)) {
-    const advantageClue = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/;
-    const disadvantageClue = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/;
+    const advantageClue = /\b(?:advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution)\b/;
+    const disadvantageClue = /\b(?:disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out)\b/;
 
     if (!response) {
       return {
@@ -423,10 +425,14 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
       nonRenewable: [],
     };
     let currentSection: 'renewable' | 'nonRenewable' | null = null;
+    let renewableStart = false;
+    let nonRenewableStart = false;
     for (const line of response.split(/\r?\n/)) {
-      const heading = line.match(/^\s*(?:[-*]\s*)?(non[ -]?renewable|renewable)(?:\s+energy)?\s*(?::|[-–—])?\s*(.*)$/i);
+      const heading = line.match(/^\s*(?:#{1,6}\s*)?(?:[-*]\s*)?(?:\*{1,2})?(non[ -]?renewable|renewable)(?:\s+(?:energy|sources?))?(?:\*{1,2})?\s*(?::|[-–—])?\s*(.*)$/i);
       if (heading) {
         currentSection = /^non/i.test(heading[1]) ? 'nonRenewable' : 'renewable';
+        if (currentSection === 'renewable') renewableStart = true;
+        else nonRenewableStart = true;
         if (heading[2].trim()) sections[currentSection].push(heading[2].trim());
       } else if (currentSection) {
         sections[currentSection].push(line);
@@ -434,12 +440,10 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     }
     const renewableSection = sections.renewable.join(' ').toLocaleLowerCase();
     const nonRenewableSection = sections.nonRenewable.join(' ').toLocaleLowerCase();
-    const renewableStart = sections.renewable.length > 0 || /^\s*(?:[-*]\s*)?renewable(?:\s+energy)?\s*$/im.test(response);
-    const nonRenewableStart = sections.nonRenewable.length > 0 || /^\s*(?:[-*]\s*)?non[ -]?renewable(?:\s+energy)?\s*$/im.test(response);
     const renewableAdvantage = advantageClue.test(renewableSection);
-    const renewableDisadvantage = disadvantageClue.test(renewableSection);
+    const renewableDisadvantage = disadvantageClue.test(renewableSection.replace(/\b(?:no|less)\s+pollution\b/g, ''));
     const nonRenewableAdvantage = advantageClue.test(nonRenewableSection);
-    const nonRenewableDisadvantage = disadvantageClue.test(nonRenewableSection);
+    const nonRenewableDisadvantage = disadvantageClue.test(nonRenewableSection.replace(/\b(?:no|less)\s+pollution\b/g, ''));
     const allFour = renewableStart && nonRenewableStart &&
       renewableAdvantage && renewableDisadvantage && nonRenewableAdvantage && nonRenewableDisadvantage;
     return {
@@ -460,7 +464,10 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     };
   }
 
-  if (/explain what non[ -]?renewable energy means/.test(prompt)) {
+  const asksEnergyDefinition = /\b(?:define|definition|what\s+(?:does|is)|explain\s+what|explain\s+the\s+meaning|meaning\s+of)\b/.test(prompt)
+    && !/\b(?:difference|compare|contrast|advantage|disadvantage|examples?)\b/.test(prompt);
+
+  if (asksEnergyDefinition && /non[ -]?renewable/.test(prompt)) {
     const definition = /limited|finite|cannot be replaced|not (?:easily )?replaced|takes? millions? of years|formed over millions? of years|will run out|eventually run out/.test(response);
     return {
       title: definition ? 'You have the main idea' : 'Build the definition',
@@ -473,8 +480,9 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
     };
   }
 
-  if (/explain what renewable energy means/.test(prompt)) {
-    const definition = /naturally\s+(?:replenish|replace|renew|restore)|(?:replenish|replace|renew)\w*\s+naturally|nature\s+(?:replaces?|replenishes?|renews?)|(?:replaced|replenished|renewed)\s+by nature|will not run out|won't run out/.test(response);
+  if (asksEnergyDefinition && /renewable/.test(prompt) && !/non[ -]?renewable/.test(prompt)) {
+    const definitionResponse = response.replace(/\b(?:not|never|cannot|can't|isn't|is not|aren't|are not|does not|do not|doesn't|don't)\s+(?:be\s+|get\s+)?(?:naturally\s+)?(?:replenish\w*|replace\w*|renew\w*|restore\w*)(?:\s+by\s+nature)?/g, '');
+    const definition = /naturally\s+(?:replenish|replace|renew|restore)|(?:replenish|replace|renew)\w*\s+naturally|nature\s+(?:replaces?|replenishes?|renews?)|(?:replaced|replenished|renewed)\s+by nature|will not run out|won't run out/.test(definitionResponse);
     return {
       title: definition ? 'You have the main idea' : 'Build the definition',
       observations: [
