@@ -404,17 +404,35 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   }
 
   if (/advantage/.test(prompt) && /disadvantage/.test(prompt)) {
-    const hasAdvantage = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/.test(response);
-    const hasDisadvantage = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/.test(response);
+    const advantageClue = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/;
+    const disadvantageClue = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/;
+    const lines = response.split(/\\r?\\n/);
+    const renewableStart = lines.findIndex((line) => /^\\s*(?:[-*]\\s*)?renewable(?: energy)?\\s*:?\\s*$/i.test(line));
+    const nonRenewableStart = lines.findIndex((line) => /^\\s*(?:[-*]\\s*)?non[ -]?renewable(?: energy)?\\s*:?\\s*$/i.test(line));
+    const renewableEnd = nonRenewableStart > renewableStart ? nonRenewableStart : lines.length;
+    const renewableSection = renewableStart >= 0 ? lines.slice(renewableStart + 1, renewableEnd).join(' ') : '';
+    const nonRenewableSection = nonRenewableStart >= 0 ? lines.slice(nonRenewableStart + 1).join(' ') : '';
+    const renewableAdvantage = advantageClue.test(renewableSection);
+    const renewableDisadvantage = disadvantageClue.test(renewableSection);
+    const nonRenewableAdvantage = advantageClue.test(nonRenewableSection);
+    const nonRenewableDisadvantage = disadvantageClue.test(nonRenewableSection);
+    const allFour = renewableStart >= 0 && nonRenewableStart > renewableStart &&
+      renewableAdvantage && renewableDisadvantage && nonRenewableAdvantage && nonRenewableDisadvantage;
     return {
-      title: hasAdvantage && hasDisadvantage ? 'You have considered both sides' : 'Check both sides of the question',
+      title: allFour ? 'You have covered all four parts' : 'Check each energy type separately',
       observations: [
-        hasAdvantage ? 'You appear to mention an advantage or benefit.' : 'Add one clear advantage — a benefit of that energy source.',
-        hasDisadvantage ? 'You appear to mention a disadvantage or drawback.' : 'Add one clear disadvantage — a problem or limitation.',
-        'Make sure you give an advantage and a disadvantage for each type if that is what your teacher expects.',
+        renewableStart < 0
+          ? 'Add a clearly labelled renewable energy section.'
+          : `Renewable energy: ${renewableAdvantage ? 'an advantage is present' : 'add one advantage'}; ${renewableDisadvantage ? 'a disadvantage is present' : 'add one disadvantage'}.`,
+        nonRenewableStart < 0 || nonRenewableStart <= renewableStart
+          ? 'Add a clearly labelled non-renewable energy section.'
+          : `Non-renewable energy: ${nonRenewableAdvantage ? 'an advantage is present' : 'add one advantage'}; ${nonRenewableDisadvantage ? 'a disadvantage is present' : 'add one disadvantage'}.`,
+        'The checker looks for wording clues in each labelled section; it does not judge whether the science is accurate or complete.',
       ],
-      nextStep: 'Use a simple structure: renewable — one advantage and one disadvantage; non-renewable — one advantage and one disadvantage. Check the facts against your class notes.',
-      confidenceNote: 'This offline check looks for wording clues only. It cannot judge whether each reason is scientifically accurate or complete.',
+      nextStep: allFour
+        ? 'Good — you have included all four requested parts. Check each point against your class notes.'
+        : 'Use four separate points: renewable — one advantage and one disadvantage; non-renewable — one advantage and one disadvantage.',
+      confidenceNote: 'This offline check looks for wording clues only. It does not award a mark or replace checking your class notes.',
     };
   }
 
