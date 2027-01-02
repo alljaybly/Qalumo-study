@@ -184,6 +184,31 @@ function findTerms(text: string): string[] {
     .slice(0, 2);
 }
 
+
+function extractNumberedQuestions(text: string): string[] {
+  const lines = text.split(/\r?\n/);
+  const questions: string[] = [];
+  let current = '';
+
+  const saveCurrent = () => {
+    const value = current.trim().replace(/\s+/g, ' ');
+    if (value) questions.push(value);
+    current = '';
+  };
+
+  for (const line of lines) {
+    const match = line.match(/^\s*(?:\d{1,2}[.)]|(?:question|q)\s*\d{1,2}[).:]?)\s*(.+?)\s*$/i);
+    if (match) {
+      saveCurrent();
+      current = match[1];
+    } else if (current && line.trim()) {
+      current += ' ' + line.trim();
+    }
+  }
+  saveCurrent();
+  return unique(questions).slice(0, 8);
+}
+
 function buildSteps(analysis: Omit<AssignmentAnalysis, 'steps'>): string[] {
   const steps: string[] = ['Read the whole task once without writing anything. Then say out loud what you think it asks for.'];
   if (analysis.instructionWords.length) {
@@ -206,13 +231,14 @@ function buildSteps(analysis: Omit<AssignmentAnalysis, 'steps'>): string[] {
 export function analyseAssignment(raw: string): AssignmentAnalysis {
   const text = raw.trim();
   const sentences = sentencesOf(text);
-  const instructionWords = INSTRUCTION_WORDS.filter((word) => new RegExp(`\b${word}s?\b`, 'i').test(text));
+  const instructionWords = INSTRUCTION_WORDS.filter((word) => new RegExp('\\b' + word + 's?\\b', 'i').test(text));
   const taskSentences = sentences
-    .filter((sentence) => INSTRUCTION_WORDS.some((word) => new RegExp(`\b${word}s?\b`, 'i').test(sentence)))
-    .slice(0, 3)
+    .filter((sentence) => INSTRUCTION_WORDS.some((word) => new RegExp('\\b' + word + 's?\\b', 'i').test(sentence)))
+    .slice(0, 5)
     .map((sentence) => truncate(sentence, 180));
 
   const focusWords = instructionWords.filter((word) => !WEAK_SUMMARY_WORDS.has(word)).slice(0, 2);
+  const numberedQuestions = extractNumberedQuestions(text);
   const base = {
     title: title(text) || 'My assignment',
     summary: '',
@@ -228,25 +254,30 @@ export function analyseAssignment(raw: string): AssignmentAnalysis {
 
   const summaryAction = focusWords.length ? focusWords.join(' and ') : 'work through the instructions';
   const summary = taskSentences.length
-    ? `This task asks you to ${summaryAction}. The clearest instruction is: “${truncate(taskSentences[0], 200)}”`
-    : 'Qalumo could not find a clear instruction word (for example explain, describe, calculate, or list). Read the task again and underline the verb that tells you what to do, then add it here.';
+    ? 'This task asks you to ' + summaryAction + '. The clearest instruction is: “' + truncate(taskSentences[0], 200) + '”'
+    : numberedQuestions.length
+      ? 'This assignment contains ' + numberedQuestions.length + ' numbered questions. Work through them in the order given.'
+      : 'Qalumo could not find a clear instruction word (for example explain, describe, calculate, or list). Read the task again and underline the verb that tells you what to do, then add it here.';
 
   const analysis: AssignmentAnalysis = { ...base, summary, steps: [] };
-  const quiz: string[] = [
-    'In your own words, what is this task asking you to do?',
-  ];
-  if (analysis.deliverables.length) quiz.push('What exactly must you hand in or show?');
-  if (analysis.constraints.length) quiz.push('Which rule or limit must you remember while working?');
-  if (focusWords[0]) {
-    const quizVerb = focusWords[0] === 'write' ? 'explain' : focusWords[0];
-    quiz.push(`How would you ${quizVerb} the main idea to a friend in two sentences?`);
+
+  // Use the learner's actual numbered homework questions, in their original order.
+  // Never replace a numbered assignment with generic or inferred vocabulary prompts.
+  if (numberedQuestions.length >= 2) {
+    analysis.quiz = numberedQuestions;
+  } else {
+    const quiz: string[] = ['In your own words, what is this task asking you to do?'];
+    if (analysis.deliverables.length) quiz.push('What exactly must you hand in or show?');
+    if (analysis.constraints.length) quiz.push('Which rule or limit must you remember while working?');
+    if (focusWords[0]) {
+      const quizVerb = focusWords[0] === 'write' ? 'explain' : focusWords[0];
+      quiz.push('How would you ' + quizVerb + ' the main idea to a friend in two sentences?');
+    }
+    if (analysis.terms[0]) quiz.push('What does “' + analysis.terms[0] + '” mean? Say it in your own words, then check your class notes.');
+    if (quiz.length < 3) quiz.push('What is one important word or idea in this assignment, and what does it mean?');
+    analysis.quiz = quiz.slice(0, 4);
   }
-  if (analysis.terms[0]) quiz.push(`What does “${analysis.terms[0]}” mean? Say it in your own words, then check your class notes.`);
-  // Keep a short practice session useful even when the assignment parser finds
-  // only one or two specific prompts. This gives the learner a third question
-  // instead of ending unexpectedly after the second answer.
-  if (quiz.length < 3) quiz.push('What is one important word or idea in this assignment, and what does it mean?');
-  analysis.quiz = quiz.slice(0, 4);
+
   analysis.steps = buildSteps(analysis);
   return analysis;
 }
@@ -352,7 +383,7 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
       || /\brenewable\s+coal\b/.test(response);
     const coalCorrectlyClassified = /\bcoal\b/.test(response)
       && /\b(?:not|isn't|is not|non[ -]?renewable)\b.{0,35}\bcoal\b|\bcoal\b.{0,35}\b(?:not renewable|non[ -]?renewable)\b/.test(response);
-    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\b' + word + '\b').test(response));
+    const examples = ['sunlight', 'solar', 'wind', 'water', 'hydro', 'geothermal', 'biomass', 'coal', 'oil', 'gas'].filter((word) => new RegExp('\\b' + word + '\\b').test(response));
 
     if (mentionsRenewable) observations.push('You used the term “renewable”, which is relevant to this topic.');
     else observations.push('Your answer does not yet use the key idea “renewable”. Try explaining what happens to the source over time.');
