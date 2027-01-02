@@ -406,25 +406,49 @@ export function localQuizFeedback(assignmentText: string, question: string, answ
   if (/advantage/.test(prompt) && /disadvantage/.test(prompt)) {
     const advantageClue = /advantage|benefit|good thing|positive|cheap|reliable|low cost|less pollution|no pollution/;
     const disadvantageClue = /disadvantage|drawback|problem|negative|expensive|costly|weather|intermittent|pollution|emissions|limited|runs out/;
-    const lines = response.split(/\r?\n/);
-    const renewableStart = lines.findIndex((line) => /^\s*(?:[-*]\s*)?renewable(?: energy)?\s*:?\s*$/i.test(line));
-    const nonRenewableStart = lines.findIndex((line) => /^\s*(?:[-*]\s*)?non[ -]?renewable(?: energy)?\s*:?\s*$/i.test(line));
-    const renewableEnd = nonRenewableStart > renewableStart ? nonRenewableStart : lines.length;
-    const renewableSection = renewableStart >= 0 ? lines.slice(renewableStart + 1, renewableEnd).join(' ') : '';
-    const nonRenewableSection = nonRenewableStart >= 0 ? lines.slice(nonRenewableStart + 1).join(' ') : '';
+
+    if (!response) {
+      return {
+        title: 'Your answer is blank',
+        observations: ['I cannot find an answer in the response box yet.', 'Type or paste your four points into “Your answer”, then select “I’ve tried this answer”.'],
+        nextStep: 'Enter one advantage and one disadvantage for renewable energy, then one advantage and one disadvantage for non-renewable energy.',
+        confidenceNote: 'Qalumo checks the text currently in the answer box. It cannot check text that was not entered or pasted there.',
+      };
+    }
+
+    // Accept common heading styles, including "Renewable energy — Advantage: ..."
+    // rather than requiring a heading to occupy a line by itself.
+    const sections: Record<'renewable' | 'nonRenewable', string[]> = {
+      renewable: [],
+      nonRenewable: [],
+    };
+    let currentSection: 'renewable' | 'nonRenewable' | null = null;
+    for (const line of response.split(/\r?\n/)) {
+      const heading = line.match(/^\s*(?:[-*]\s*)?(non[ -]?renewable|renewable)(?:\s+energy)?\s*(?::|[-–—])?\s*(.*)$/i);
+      if (heading) {
+        currentSection = /^non/i.test(heading[1]) ? 'nonRenewable' : 'renewable';
+        if (heading[2].trim()) sections[currentSection].push(heading[2].trim());
+      } else if (currentSection) {
+        sections[currentSection].push(line);
+      }
+    }
+    const renewableSection = sections.renewable.join(' ').toLocaleLowerCase();
+    const nonRenewableSection = sections.nonRenewable.join(' ').toLocaleLowerCase();
+    const renewableStart = sections.renewable.length > 0 || /^\s*(?:[-*]\s*)?renewable(?:\s+energy)?\s*$/im.test(response);
+    const nonRenewableStart = sections.nonRenewable.length > 0 || /^\s*(?:[-*]\s*)?non[ -]?renewable(?:\s+energy)?\s*$/im.test(response);
     const renewableAdvantage = advantageClue.test(renewableSection);
     const renewableDisadvantage = disadvantageClue.test(renewableSection);
     const nonRenewableAdvantage = advantageClue.test(nonRenewableSection);
     const nonRenewableDisadvantage = disadvantageClue.test(nonRenewableSection);
-    const allFour = renewableStart >= 0 && nonRenewableStart > renewableStart &&
+    const allFour = renewableStart && nonRenewableStart &&
       renewableAdvantage && renewableDisadvantage && nonRenewableAdvantage && nonRenewableDisadvantage;
     return {
       title: allFour ? 'You have covered all four parts' : 'Check each energy type separately',
       observations: [
-        renewableStart < 0
+        !renewableStart
           ? 'Add a clearly labelled renewable energy section.'
           : `Renewable energy: ${renewableAdvantage ? 'an advantage is present' : 'add one advantage'}; ${renewableDisadvantage ? 'a disadvantage is present' : 'add one disadvantage'}.`,
-        nonRenewableStart < 0 || nonRenewableStart <= renewableStart
+        !nonRenewableStart
           ? 'Add a clearly labelled non-renewable energy section.'
           : `Non-renewable energy: ${nonRenewableAdvantage ? 'an advantage is present' : 'add one advantage'}; ${nonRenewableDisadvantage ? 'a disadvantage is present' : 'add one disadvantage'}.`,
         'The checker looks for wording clues in each labelled section; it does not judge whether the science is accurate or complete.',
